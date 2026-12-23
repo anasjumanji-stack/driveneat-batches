@@ -1,0 +1,77 @@
+# Runs the DriveNeat product batches. Code and ledger stay in the private repo;
+# this public repo holds only this file. Logs show counts only (no links, no prices).
+name: DriveNeat batches
+
+on:
+  schedule:
+    - cron: "20 0 * * *"
+    - cron: "20 1 * * *"
+    - cron: "20 2 * * *"
+    - cron: "20 3 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [ping, batch]
+        default: ping
+
+permissions: {}
+
+concurrency:
+  group: driveneat-batches
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'ping'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: echo "runner ok"
+
+  batch:
+    if: github.repository == 'anasjumanji-stack/driveneat-batches' && (github.event_name == 'schedule' || inputs.mode == 'batch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: anasjumanji-stack/agentic-os
+          ref: main
+          token: ${{ secrets.AGENTIC_OS_TOKEN }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Restore ledger
+        id: restore
+        run: |
+          bash ops/sync_state.sh restore > "$RUNNER_TEMP/restore.log" 2>&1
+          test -s data/store-ops/team-created.json && echo "ledger ok"
+      - name: Draft batch
+        id: batch
+        timeout-minutes: 7
+        env:
+          DAILY_CAP: "200"
+          MAX_COLLECTIONS: "22"
+          GOAL: "10000"
+          DRIVENEAT_BULK: "1"
+          DRIVENEAT_TARGET_PER_COLLECTION: "470"
+          DRIVENEAT_SEARCH_PAGES: "6"
+          DRIVENEAT_MAX_PER_KEYWORD: "5"
+          DRIVENEAT_PER_COLLECTION_PER_RUN: "3"
+          DRIVENEAT_SKIP_GULF_FREIGHT: "1"
+          DRIVENEAT_COPY_BATCH: "10"
+          CJ_API_KEY: ${{ secrets.CJ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_STATE_FILE: data/store-ops/gemini-bulk-state.json
+          GEMINI_FREE_DAILY_LIMIT: "500"
+          SHOPIFY_CLIENT_ID: ${{ secrets.SHOPIFY_CLIENT_ID }}
+          SHOPIFY_CLIENT_SECRET: ${{ secrets.SHOPIFY_CLIENT_SECRET }}
+        run: |
+          set -o pipefail
+          python -m ops.driveneat_bulk batch > "$RUNNER_TEMP/batch.log" 2>&1; rc=$?
+          tail -n 15 "$RUNNER_TEMP/batch.log" | sed -E 's#https?://[^ "]+#[link]#g; s/[0-9]+\.[0-9]+/[n]/g; s/(cost|price)[^,}]*/\1 [hidden]/Ig'
+          exit $rc
+      - name: Save ledger to the private repo
+        if: ${{ !cancelled() && steps.restore.outcome == 'success' && steps.batch.outcome != 'skipped' }}
+        run: bash ops/sync_state.sh save "ops(driveneat): public-runner batch" > "$RUNNER_TEMP/save.log" 2>&1 && echo "saved"
