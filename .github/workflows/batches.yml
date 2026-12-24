@@ -61,6 +61,7 @@ jobs:
           DRIVENEAT_PER_COLLECTION_PER_RUN: "3"
           DRIVENEAT_SKIP_GULF_FREIGHT: "1"
           DRIVENEAT_COPY_BATCH: "10"
+          DRIVENEAT_PRIORITY: "clothing,shoes"
           CJ_API_KEY: ${{ secrets.CJ_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_STATE_FILE: data/store-ops/gemini-bulk-state.json
