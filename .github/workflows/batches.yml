@@ -74,4 +74,5 @@ jobs:
           exit $rc
       - name: Save ledger to the private repo
         if: ${{ !cancelled() && steps.restore.outcome == 'success' && steps.batch.outcome != 'skipped' }}
-        run: bash ops/sync_state.sh save "ops(driveneat): public-runner batch" > "$RUNNER_TEMP/save.log" 2>&1 && echo "saved"
+        run: |
+          bash ops/sync_state.sh save "ops(driveneat): public-runner batch" > "$RUNNER_TEMP/save.log" 2>&1 && echo "saved"
