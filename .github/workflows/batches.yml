@@ -53,9 +53,9 @@ jobs:
         env:
           DAILY_CAP: "200"
           MAX_COLLECTIONS: "22"
-          GOAL: "10000"
+          GOAL: "20000"
           DRIVENEAT_BULK: "1"
-          DRIVENEAT_TARGET_PER_COLLECTION: "470"
+          DRIVENEAT_TARGET_PER_COLLECTION: "910"
           DRIVENEAT_SEARCH_PAGES: "6"
           DRIVENEAT_MAX_PER_KEYWORD: "2"
           DRIVENEAT_PER_COLLECTION_PER_RUN: "3"
